@@ -1,0 +1,16 @@
+# Recuperación del brazo R. Índice: TF-IDF (scikit-learn) sobre fragmentos del corpus público (data/interim_v2/fragmentos.parquet).
+indice:
+  tipo: tfidf_coseno
+  vectorizador: {analyzer: word, ngram_range: [1, 2], lowercase: true, sublinear_tf: true, min_df: 2, max_df: 0.5}
+  corpus_splits: [train, aux_train]      # SOLO fragmentos de train y auxiliar de train; nunca validation, test ni gold
+  solo_candidatos: true                  # fragmentos candidatos (con contenido normativo posible)
+  seccion: [dispositivo, anexo]
+  excluir_normas_internas: true          # excluir_aux_train == False
+k: 3                                     # fragmentos recuperados por consulta
+umbral_similitud_minimo: 0.15            # por debajo no se incluye (la consulta puede quedar con menos de k)
+max_caracteres_por_contexto: 700
+exclusiones:
+  - mismo_documento                      # nunca se recupera un fragmento del documento del fragmento consultado
+  - mismo_grupo_casi_duplicado           # ni uno del mismo grupo de casi-duplicados (Jaccard de shingles >= 0,85)
+  - mismo_hash                           # ni uno con el mismo texto normalizado
+registro: guarda en cada predicción los frag_id recuperados, sus similitudes y el SHA-256 del texto de cada uno

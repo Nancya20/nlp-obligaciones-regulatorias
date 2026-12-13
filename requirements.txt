@@ -1,0 +1,26 @@
+# Versiones con las que se ejecutó la Fase 1 (entorno conda data_science, Python 3.11.14)
+PyMuPDF==1.28.0
+pandas==3.0.0
+numpy==2.4.2
+pyarrow==25.0.0
+PyYAML==6.0.3
+transformers==5.14.1
+tokenizers==0.22.2
+matplotlib==3.10.8
+scikit-learn==1.8.0
+pytest==9.0.2
+dkpro-cassis==0.12.0
+openai==2.29.0
+anthropic==0.86.0
+python-dotenv==1.2.1
+requests==2.32.5
+openpyxl==3.1.5
+python-docx==1.2.0
+beautifulsoup4==4.14.3
+lxml==6.1.3
+
+# App independiente (app/)
+Flask==3.1.3
+Flask-Login==0.6.3
+Flask-WTF==1.3.0
+Flask-Limiter==4.1.1

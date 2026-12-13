@@ -1,0 +1,22 @@
+# Entorno de la VM con GPU (Ubuntu 22.04) para el ajuste fino de los codificadores (RoBERTalex y BETO).
+# GPU de la VM: NVIDIA L20 (46 GB), controlador 580.126.09, CUDA 13.0 -> torch 2.10.0 de CUDA 13.0 (índice oficial de PyTorch cu130) y bf16.
+# Versiones fijadas = las del entorno local de la tesis (data_science, Python 3.11.14) para que la inferencia local en CPU use el mismo transformers/tokenizers.
+# Cada versión se verificó en PyPI y en el índice de PyTorch el 2026-11-10 (requires_python y dependencias), ver docs/decisiones/vm_gpu_copia_y_entrenamiento.md.
+#
+# REQUISITO: Python 3.11.14, la misma versión del entorno local (scikit-learn 1.8.0, numpy 2.4 y pandas 3.0 exigen >= 3.11; el Python 3.10.12 del sistema no sirve).
+# Se crea con uv: `uv venv --python 3.11.14 ~/venv_tesis` (ver el documento). El conjunto completo y con SHA-256 de cada rueda está en gpu_vm/requirements_gpu.lock.txt.
+#
+# CUDA: la rueda `torch==2.10.0+cu130` solo está en el índice de PyTorch (no en PyPI), y trae sus propias bibliotecas CUDA 13 (no usa el toolkit del sistema);
+# exige un controlador que soporte CUDA 13.0 (la VM tiene 580.126.09). Si hubiera que usar CUDA 12.8 (`+cu128`, también la que trae PyPI sin sufijo), cambiar esta línea y la del índice
+# por `torch==2.10.0+cu128` y `https://download.pytorch.org/whl/cu128` y regenerar el lock (python tools/resolver_wheels_gpu.py resolver).
+--extra-index-url https://download.pytorch.org/whl/cu130
+
+torch==2.10.0+cu130
+transformers==5.14.1
+tokenizers==0.22.2
+safetensors==0.8.0
+huggingface-hub==1.26.0
+numpy==2.4.2
+scipy==1.17.0
+scikit-learn==1.8.0
+# `datasets` y `accelerate` se quitaron (2026-11-12): el script NO los usa, y `datasets` arrastra `fsspec[http]` -> `aiohttp`, que el lock no traía y hacía fallar `pip --require-hashes`.

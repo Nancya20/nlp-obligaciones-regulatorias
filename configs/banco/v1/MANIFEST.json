@@ -1,0 +1,12 @@
+{
+ "version": "v1",
+ "archivos": {
+  "sistema.md": "66f4f6ce4d0e5292833ecf1f9e99254d7922dfba23a17add9fa30735c7276845",
+  "plantilla_usuario.md": "52690594d9351680a1abb9ef9000d9a75371902177d6eed3f08f86f66c0756cb",
+  "bloques.yaml": "253456eb5d0541d015048f00b5018768a1d7a452ebbe2c065cf715dd816e17e7",
+  "ejemplos_fewshot.json": "91565119eef11e8b254a448be225794d8857bd4afa0f5e0f11297c4d2f1d2064",
+  "rag.yaml": "5faa1e0fa3566247bee99f6e342beafa0c0baee2676c4899786d6f5797f458fc",
+  "parametros.yaml": "35820d941308833535e047e1beee9fac3a2ad4d5842eaa9dc4f8d7d79bf9bed3"
+ },
+ "huella": "dd7955cc09a93b1b"
+}

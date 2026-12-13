@@ -1,0 +1,18 @@
+# Datos y material que nunca deben entrar en este repositorio
+data/
+privado/
+reports/
+*.parquet
+*.zip
+*.xlsx
+*.pt
+*.safetensors
+*.bin
+*.pkl
+*.log
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.venv/

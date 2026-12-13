@@ -1,0 +1,59 @@
+# Parámetros por modelo. Precios en USD por millón de tokens, tomados de las páginas OFICIALES el 2026-11-09:
+#   Anthropic  https://platform.claude.com/docs/en/about-claude/pricing  y  https://platform.claude.com/docs/en/models/opus-5/overview
+#              Claude Opus 5 (claude-opus-5): entrada 5, salida 25, lectura de caché 0,50.  Punto de corte de conocimiento: mayo de 2026.  Retiro: no antes del 2027-07-24.
+#   OpenAI     https://developers.openai.com/api/docs/pricing  y  https://developers.openai.com/api/docs/models/gpt-5.5
+#              GPT-5.5: entrada 5, entrada en caché 0,50, salida 30 (contexto corto, < 272 K tokens; nuestros prompts miden menos de 3 K).  Snapshot: gpt-5.5-2026-04-23.
+#   (openai.com/api/pricing respondió 403 a la consulta automática; se usó la página de documentación de desarrolladores de OpenAI.)
+# Determinismo: ninguno de los dos admite temperatura distinta de la de fábrica. Se usa el MÍNIMO de cómputo de razonamiento que cada uno permite:
+#   · GPT-5.5: reasoning.effort = none (valores admitidos: none, low, medium, high, xhigh; «minimal» no existe). PENDIENTE de comprobar con la verificación de acceso que
+#     «none» admita salida estructurada estricta; si no, se usa low y se documenta.
+#   · Claude Opus 5: thinking = disabled (admitido hasta esfuerzo high) con effort = low. Es una ventaja de Opus 5 para la reproducibilidad (sin tokens de razonamiento).
+# En cada predicción se registra el modelo exacto que devuelve la API.
+comun:
+  max_reintentos_de_validacion: 2        # tras un fallo de validación se reintenta como máximo 2 veces; luego SIN_PREDICCION
+  espera_reintento_red_s: [2, 8, 30]     # errores de red / 429 / 5xx
+  salida_estructurada: esquema_aprobado_v1
+# Tope de gasto de TODO el banco (acumulado entre corridas en data/banco/gasto_global.jsonl): aviso a 25 USD; la corrida se detiene al llegar al tope.
+gasto:
+  tope_total_usd: 60.0
+  aviso_usd: 25.0
+modelos:
+  gpt-5.5:
+    proveedor: directo                   # API directa del fabricante (la del estudio)
+    servicio: openai
+    id: gpt-5.5-2026-04-23               # snapshot fijado (el alias gpt-5.5 apunta a este)
+    api: responses
+    estudio: true
+    razonamiento: {effort: none}
+    max_tokens_salida: 2000              # incluye los tokens de razonamiento, si los hubiera
+    temperatura: null                    # no se envía: el modelo no admite otra distinta de la de fábrica
+    precios: {entrada: 5.00, salida: 30.00, entrada_en_cache: 0.50}
+    razonamiento_supuesto_tokens: {bajo: 0, central: 0, alto: 300}     # para estimar costo; NO medido (con effort none se espera cero)
+  claude-opus-5:
+    proveedor: directo
+    servicio: anthropic
+    id: claude-opus-5                    # todo ID de Claude es un snapshot fijo (documentación oficial «Model IDs and versioning»)
+    api: messages
+    estudio: true
+    pensamiento: disabled                # thinking: {type: disabled}; Opus 5 lo admite con effort low/medium/high
+    esfuerzo: low                        # output_config.effort
+    max_tokens_salida: 2000
+    temperatura: null                    # no se envía: la API la rechaza (400) con valores no predeterminados
+    precios: {entrada: 5.00, salida: 25.00, entrada_en_cache: 0.50}
+    razonamiento_supuesto_tokens: {bajo: 0, central: 0, alto: 300}
+    fallback_servidor: false             # NO se activa: un respaldo en otro modelo contaminaría el brazo; un rechazo cuenta como SIN_PREDICCION
+  local:
+    proveedor: local                     # DEMO sin red (Ollama en esta máquina). NO es un brazo del estudio: no entra en H1–H3 ni en la estimación
+    servicio: ollama
+    id: llama3.2                         # modelo instalado en la máquina de la demo; cambiarlo cambia la huella
+    url: http://localhost:11434
+    estudio: false
+    semilla: 42
+    temperatura: 0.0                     # el modelo local sí admite temperatura 0 y semilla fija
+    max_tokens_salida: 600
+    precios: {entrada: 0.0, salida: 0.0, entrada_en_cache: 0.0}
+    razonamiento_supuesto_tokens: {bajo: 0, central: 0, alto: 0}
+brazos:
+  Z: {ejemplos: false, contexto: false}
+  F: {ejemplos: true,  contexto: false}
+  R: {ejemplos: false, contexto: true}

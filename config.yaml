@@ -1,0 +1,382 @@
+# Configuración del pipeline de la tesis. Todo valor marcado HIPOTESIS es una propuesta
+# pendiente de aprobación de la autora (Punto de Control 1): NO se fija por cuenta del agente.
+semilla: 42
+fecha_corrida: 2026-09-20      # "hoy" fijo: descarta fechas futuras al extraer (determinismo)
+
+fuentes:
+  telecom:
+    dominio: telecom
+    ruta: "data/raw/telecom_leyes"
+    activo: true
+  general:
+    dominio: general
+    ruta: "data/raw/general_leyes"
+    activo: true
+  telecom_arcotel_web:            # Paso 1: scraping de ARCOTEL 2025-2026 (src/scraping/arcotel.py)
+    dominio: telecom
+    origen: scraping_arcotel
+    ruta: "data/raw/arcotel"     # relativa a la raíz del proyecto
+    excluir: [listado, manifiesto.jsonl]
+    activo: true
+  telecom_registro_oficial:       # páginas de normas de ARCOTEL extraídas de ediciones del RO (descarga autorizada 2026-09-21; src/scraping/ediciones_ro.py)
+    dominio: telecom
+    origen: registro_oficial
+    ruta: "data/raw/registro_oficial/normas"
+    manifiesto: "data/raw/registro_oficial/manifiesto_extractos.jsonl"    # solo entran los archivos que el manifiesto da por extraídos (ok / revisar)
+    activo: true
+  contratos:
+    dominio: contratos
+    ruta: "corpus/contratos"     # la autora exporta aquí los PDF de Telcodrive si decide incluirlos
+    activo: false
+    estado: >-
+      PENDIENTE de decisión de la autora y de despeje de confidencialidad. Taxonomía propia
+      (obligaciones entre partes, no de regulador a regulado). Fuera de las métricas principales.
+      El agente no tiene ni tendrá acceso al repositorio de origen.
+
+# Todo el corpus entra al inventario, segmentación, deduplicación y reporte descriptivo.
+# Nunca se agregan métricas mezclando dominios: toda tabla lleva la columna dominio.
+scraping:
+  arcotel:
+    base_url: "https://www.arcotel.gob.ec"
+    # Identificable, sin datos personales. Si se quiere un contacto, agregarlo aquí (lo ve el administrador del sitio).
+    user_agent: "nlp-regulatorio-tesis/0.1 (+investigacion academica USFQ MSDS; scraper reanudable, retardo >= 2 s)"
+    retardo_s: 2.1                 # entre CUALQUIER par de peticiones; el código nunca usa menos de 2 s
+    timeout_s: 40
+    max_reintentos: 3              # solo para errores de red y 5xx; 403/429 no se reintentan (no se fuerza el acceso)
+    max_bloqueos_seguidos: 3       # tras 3 bloqueos seguidos se detiene la corrida y se registra
+    desde: "2025-01-01"
+    anios: [2025, 2026]
+    pagina_directorio: "https://www.arcotel.gob.ec/resoluciones-directorio2/"
+    # directorio = Resoluciones del Directorio; resolucion_arcotel = resoluciones normativas de la Dirección
+    # Ejecutiva (numeradas ARCOTEL-AAAA-####). Los actos individuales (habilitaciones CTHB/CTDS/CTDE, zonales CZO*) son miles
+    # y no son normativa: quedan fuera salvo --incluir-actos-individuales.
+    alcance: [directorio, resolucion_arcotel]
+    max_pdf_mb: 60
+    salida: "data/raw/arcotel"     # relativa a la raíz del proyecto
+  registro_oficial:                # Paso 3 (aprobado por la autora 2026-09-20). Reglas: robots.txt (RFC 9309), >= 2 s, UA identificable,
+    activo: true                   # reanudable, manifiesto; nunca ediciones completas; si una fuente bloquea se registra y se sigue.
+    base_url: "https://www.registroficial.gob.ec"
+    user_agent: "nlp-regulatorio-tesis/0.1 (+investigacion academica USFQ MSDS; scraper reanudable, retardo >= 2 s)"
+    retardo_s: 2.1
+    timeout_s: 60
+    max_reintentos: 3
+    max_bloqueos_seguidos: 3
+    desde: "2015-02-18"            # publicación de la Ley Orgánica de Telecomunicaciones (RO Suplemento 439)
+    emisores: [ARCOTEL, MINTEL, SCE]     # SCE = Superintendencia de Control del Poder de Mercado / Competencia Económica
+    salida: "data/raw/registro_oficial"
+    paginas_producto:              # el listado por año/mes se pide por AJAX (admin-ajax.php, permitido expresamente en robots.txt)
+      indice: "/265554-2/"         # Índice Mensual (un PDF por mes: no es una edición del RO)
+      registro_oficial: "/245427-2/"
+      suplemento: "/255776-2/"
+      edicion_especial: "/261974-2/"
+
+# Ventana temporal del corpus (decisión de la autora, 2026-09-20). Aplica a telecom y competencia; NO a general (sin corte temporal).
+ventana_corpus:
+  desde: 2015-02-18
+  criterio: >-
+    El corpus cubre normativa publicada desde el 18/02/2015, fecha de publicación de la Ley Orgánica de Telecomunicaciones: el
+    régimen jurídico vigente se inicia con la LOT de 2015; se excluye la normativa del régimen anterior por discontinuidad
+    terminológica e institucional. Alimenta train y val, no el test.
+
+# Solo entran actos normativos (y sus anexos). Estudios de mercado, estadísticas sectoriales, informes de gestión y cualquier documento
+# que no sea acto normativo se excluyen y quedan en reports/descartados.csv con su motivo.
+# Los documentos predominantemente tabulares (planes de frecuencias, anexos de tarifas, catálogos técnicos) van a aux_train y no al gold.
+tabular:
+  fraccion_fragmentos_min: 0.5   # HIPOTESIS: un documento es tabular si al menos esta fracción de sus candidatos son «de tabla»
+  razon_digitos_min: 0.12        # un fragmento es «de tabla» si esta fracción de sus caracteres son dígitos...
+  numeros_por_palabra_min: 0.35  # ...o si tiene al menos esta razón de tokens numéricos por palabra
+  min_fragmentos: 30             # por debajo de este tamaño no se clasifica un documento como tabular
+
+emisores: [ARCOTEL, MINTEL, SCE, SUPERCIAS, SRI, otro]      # campo emisor (CONATEL, SENATEL, SUPERTEL, Asamblea, GAD… → otro; se conserva emisor_detalle)
+jerarquias: [ley_organica, reglamento, resolucion, acuerdo_ministerial, norma_tecnica, ordenanza]   # más ley_ordinaria, constitucion, decreto_ejecutivo,
+  # indeterminada, sentencia (acto jurisdiccional), acto_administrativo (acto individual de una autoridad, no jurisdiccional ni normativo)
+categorias_tematicas: [REPORTE, CALIDAD, INFRAESTRUCTURA, MERCADOS_COMPETENCIA]   # dimensión aparte del tipo deóntico; no afecta a los splits
+
+muestreo:                        # Fase 2
+  estratificar_por: [jerarquia, emisor, heur_modal]      # dentro de cada dominio; heur_modal = clase deóntica HEURÍSTICA (solo para estratificar, no es etiqueta)
+  gold_fragmentos: {telecom: 200, competencia: 100, gold_ood: 100}   # telecom: ~200 por decisión de la autora 2026-09-21 (antes 300), sin esperar más textos
+  tope_por_documento: 10         # LECTURA CONFIRMADA por la autora (2026-09-21, 5.ª tanda): tope FIJO de 10 fragmentos por documento, sin importar el tamaño final del gold
+                                  # (descarta la lectura alternativa "5 % del gold final" que se barajaba antes; ver tope_pct más abajo, se conserva solo por trazabilidad)
+  sobremuestreo: [prohibicion, permiso]   # clases heurísticas raras que se sobremuestrean (se toman primero, hasta el tope por documento)
+  cuotas_heur_modal: {prohibicion: 0.25, permiso: 0.25, obligacion: 0.20, potestad: 0.10, constitutiva: 0.05, ninguna: 0.15}   # HIPOTESIS de reparto; lo que falte en una clase se reasigna a las demás
+  evaluacion_ic: {metodo: bootstrap_por_documento, n_boot: 2000, nivel: 0.95}   # IC por clase (no solo F1 global); remuestrea documentos completos porque los fragmentos de un mismo documento no son independientes; documentado en docs/METRICS.md
+  prioridad_de_recorte: [gold_ood, gold_competencia]   # si el tiempo aprieta se sacrifica primero gold_ood, luego gold_competencia; el gold de telecom no se toca
+  si_no_se_alcanza_800: bajar_el_objetivo_del_gold_y_declararlo_como_limitacion   # nunca inflar el conteo con documentos que no son actos normativos del regulador
+  # Regla que la autora aplicará AL FIJAR T2 (confirmada 2026-09-21, 5.ª tanda); aquí solo se usa para etiquetar cada escenario, la decisión es suya:
+  #   < objetivo -> se baja el objetivo al máximo alcanzable respetando el tope y se declara como limitación (piso 150); < piso -> T2 pasa a un escenario anterior;
+  #   una clase con menos de 20 casos en el gold: métricas solo descriptivas, sin intervalos de confianza, y se declara.
+  # Requisito de diversidad (nuevo, 2026-09-21): ningún documento aporta más de tope_por_documento fragmentos SEA CUAL SEA el tamaño final del gold, y el
+  # gold de telecom debe incluir al menos minimo_documentos_gold documentos distintos. Clasificación de cada escenario de T2 por documentos disponibles
+  # en el periodo de test (implementada en src.sampling.muestreo_test.clasificar_por_documentos, usada por src.run_fase1.escenarios_gold):
+  #   >= 20 documentos  -> gold de 200 (objetivo completo)
+  #   15 a 19 documentos -> gold de 150 a 190 (piso a documentos * tope); se declara como limitación
+  #   < 15 documentos    -> escenario NO viable para el gold principal (no alcanza minimo_documentos_gold)
+  # tope_pct queda solo para trazabilidad de la lectura descartada y para test_maximo_con_el_5_por_ciento_del_gold_final_exige_al_menos_20_documentos.
+  regla_gold: {objetivo: 200, piso: 150, tope_pct: 0.05, minimo_por_clase_para_ic: 20, minimo_documentos_gold: 15, documentos_para_objetivo_pleno: 20}
+
+normas_internas:                 # reglamentos internos, códigos de ética, fondos rotativos de la propia ARCOTEL (no regulan a los prestadores)
+  estado: aux_train              # decisión de la autora 2026-09-21: no cuentan para el umbral ni entran al gold
+
+dominios:
+  telecom:                       # ARCOTEL, MINTEL, LOT y reglamentos del sector
+    corpus_principal: true
+    define_T1_T2: true           # solo estos documentos fijan T1 y T2
+    test_gold_fragmentos: 300    # objetivo, sujeto a lo disponible en el periodo de test
+    corte_temporal: true
+  competencia:                   # SCE: resoluciones, instructivos, normativa de mercados relevantes y poder de mercado
+    corpus_principal: false
+    define_T1_T2: false
+    gold_fragmentos: 100         # gold propio (mismo manual), se reporta separado: mide transferencia entre reguladores
+    corte_temporal: false        # solo la ventana del corpus (2015-02-18); la separación train/gold es POR DOCUMENTO
+    split_por_funcion:
+      gold_competencia:
+        fraccion_docs: 0.25      # HIPOTESIS: se ajusta cuando haya texto de la SCE
+        min_docs: 2
+        min_docs_estrato: 3
+  general:                       # Superintendencia de Compañías, SRI, códigos y leyes generales
+    corpus_principal: false
+    define_T1_T2: false
+    test_gold_fragmentos: 0      # no entra al test gold principal (confirmado 2026-09-20)
+    gold_ood_fragmentos: 100     # gold propio fuera de dominio, anotado con el mismo manual;
+                                 # se reporta como experimento de transferencia, aparte
+    corte_temporal: false        # ningún documento general va a train/val/test en sentido temporal, tenga fecha o no
+    split_por_funcion:           # la separación es POR DOCUMENTO: ningún documento aporta fragmentos a los dos grupos
+      aux_train: resto           # entrenamiento auxiliar de la Tarea A
+      gold_ood:                  # gold de evaluación fuera de dominio (~100 fragmentos, se muestrean en la Fase 2)
+        fraccion_docs: 0.10      # HIPOTESIS: fracción de documentos por jerarquía que se reserva (redondeo hacia arriba)
+        min_docs_por_jerarquia: 1
+        min_docs_estrato: 3      # jerarquías con menos documentos no aportan al gold_ood
+        max_frac_compartida_con_telecom: 0.2   # un documento que repite texto de telecom no es 'fuera de dominio'
+    fecha_publicacion: solo_descriptiva      # se conserva cuando existe; NO asigna split
+    advertencia_contaminacion: >-
+      gold_ood NO es un conjunto libre de contaminación: los códigos y leyes generales llevan años publicados y es
+      esperable que estén en el preentrenamiento de cualquier LLM. Toda comparación contra LLM sobre este conjunto se
+      reporta con esta advertencia.
+    uso: "auxiliar de entrenamiento (Tarea A) + gold fuera de dominio"
+
+splits:
+  T1: 2022-12-31                 # FIJADO por la autora, 2026-09-22: train = fecha <= T1 (Escenario 3, antes "informativo")
+  T2: 2024-01-01                 # FIJADO por la autora, 2026-09-22: val = T1 < fecha < T2 ; test = fecha >= T2
+  aprobados: true                 # T1/T2 APROBADOS (2026-09-22): único escenario que cumple a la vez la regla de diversidad de documentos
+                                   # (>=20 docs en T2 -> gold de 200) y la regla de validación mínima del plan maestro §3.6 (val 11/11 docs, ambos
+                                   # actos normativos). Justificación completa y limitación declarada (mayor riesgo de contaminación por
+                                   # preentrenamiento, T2 cubre normativa 2024-2025) en docs/decisiones/eleccion_t1_t2.md.
+  sensibilidad_T2: [2023-01-01, 2024-01-01, 2025-01-01, 2025-07-01, 2026-01-01]   # solo para el reporte
+
+anti_contaminacion:
+  # APROBADOS por la investigadora el 2026-11-09 (propuesta de docs/decisiones/subconjunto_post_corte_PROPUESTA.md §2). Cada entrada: corte declarado por el proveedor
+  # (si solo da el mes, el último día de ese mes), versión exacta, URL oficial y fecha de consulta. Fecha gobernante = el corte más tardío + margen_meses =
+  # 2026-05-31 + 3 meses = 2026-08-31. La lee src/scraping/recoleccion_semanal.py. Retiro: ver «retiro» (página oficial de deprecaciones, consultada el mismo día).
+  cutoffs_llm:
+    "GPT-5.5 (OpenAI)":
+      version_exacta: "gpt-5.5-2026-04-23"
+      cutoff: "2025-12-01"
+      cutoff_texto: "Dec 01, 2025 knowledge cutoff (declarado, día exacto)"
+      fuente: "https://developers.openai.com/api/docs/models/gpt-5.5"
+      consultado: "2026-11-09"
+      retiro: "no figura en https://developers.openai.com/api/docs/deprecations (consultada 2026-11-09; solo aparece gpt-5.5-cyber-preview, otro modelo)"
+    "Claude Opus 5 (Anthropic)":
+      version_exacta: "claude-opus-5"
+      cutoff: "2026-05-31"
+      cutoff_texto: "May 2026 (reliable knowledge cutoff y training data cutoff, a nivel de mes; se toma el último día)"
+      fuente: "https://platform.claude.com/docs/en/models/opus-5/overview"
+      consultado: "2026-11-09"
+      retiro: "Active; retiro tentativo «Not sooner than July 24, 2027» (https://platform.claude.com/docs/en/about-claude/model-deprecations, consultada 2026-11-09); la página del modelo lo marca como legacy"
+  # Margen: 3 meses (Plan maestro §3.7). Justificación y límites: docs/decisiones/lista_llm.md, sección «El margen de 3 meses».
+  margen_meses: 3
+  minimo_fragmentos: 50          # por debajo, el subconjunto pasa a análisis secundario y el control principal es la prueba de perturbación
+  # Regla: cutoff declarado por el proveedor; si no está declarado, fecha de lanzamiento; + margen. Un cutoff dado solo
+  # por mes se toma como el último día de ese mes. PROPUESTA pendiente de aprobación (no se usa como configuración).
+  propuestos_llm:
+    - nombre: "GPT-5.5 (OpenAI)"
+      version_exacta: "gpt-5.5-2026-04-23 (snapshot; alias gpt-5.5)"
+      cutoff: "2025-12-01"
+      cutoff_texto: "Dec 01, 2025 (declarado, día exacto)"
+      fuente_cutoff: "https://developers.openai.com/api/docs/models/gpt-5.5"
+      lanzamiento: null
+      lanzamiento_texto: "no declarado en la fuente (solo aparece el snapshot 2026-04-23)"
+      uso: "tesis C1/C2"
+    - nombre: "Claude Opus 5 (Anthropic)"
+      version_exacta: "claude-opus-5 (ID fijo en la API)"
+      cutoff: "2026-05-31"
+      cutoff_texto: "May 2026 (declarado a nivel de mes: reliable knowledge cutoff y training data cutoff; se toma 31-may)"
+      fuente_cutoff: "https://platform.claude.com/docs/en/models/opus-5/overview"
+      lanzamiento: "2026-07-24"
+      lanzamiento_texto: "2026-07-24 (misma página: Released July 24, 2026)"
+      uso: "tesis C3/C4"
+    - nombre: "Salamandra-7B-instruct (BSC-LT)"
+      version_exacta: "BSC-LT/salamandra-7b-instruct @ a3ed5452fafb3698a0423b1a18bfb5888f4e611b (Apache-2.0)"
+      cutoff: null
+      cutoff_texto: "NO declarado (la ficha del proveedor en Hugging Face no da cutoff de conocimiento ni fecha de lanzamiento; el informe técnico arXiv:2502.08489, publicado el 2025-02-12, tampoco declara cutoff)"
+      fuente_cutoff: "https://huggingface.co/BSC-LT/salamandra-7b-instruct"
+      lanzamiento: "2024-09-30"
+      lanzamiento_texto: "2024-09-30 (ESTIMADO: primer commit del repositorio del proveedor en Hugging Face; el proveedor no publica una fecha oficial de lanzamiento; el informe técnico es del 2025-02-12)"
+      uso: "QLoRA; pendiente de confirmar con el asesor"
+  excluidos_llm:                         # decisión de la autora 2026-09-20: lista mínima
+    - nombre: "Llama 3.3 70B Instruct (Meta)"
+      motivo: "su cutoff (December 2023, MODEL_CARD.md de Meta) es anterior al de los modelos más recientes de la lista, no aporta al análisis de contaminación y suma cómputo."
+  sensibilidad_modelo_mas_reciente:      # cuánto se corre la fecha según el modelo más reciente de la lista final
+    - {nombre: "GPT-5.5", cutoff: "2025-12-01", cutoff_texto: "Dec 01, 2025", fuente_cutoff: "developers.openai.com/api/docs/models/gpt-5.5"}
+    - {nombre: "Claude Sonnet 5 (alternativa a Opus 5)", cutoff: "2026-01-31", cutoff_texto: "Jan 2026", fuente_cutoff: "platform.claude.com/docs/en/models/overview"}
+    - {nombre: "Claude Opus 5", cutoff: "2026-05-31", cutoff_texto: "May 2026", fuente_cutoff: "platform.claude.com/docs/en/models/opus-5/overview"}
+
+evaluacion:
+  lote_test_autorizado: false        # el lote de TEST se exporta una única vez y solo cuando la autora ponga esto en true (mismo patrón que splits.aprobados); durante el desarrollo solo se exportan lotes de fase "validacion"
+  max_reintentos_por_fragmento: 2    # HIPOTESIS: tope de reintentos por fragmento fallido (error/timeout de la API del LLM), solo para los fragmentos que fallaron, fijado antes de correr (no se decide sobre la marcha)
+
+# Manual de anotación (Fase 5): reglas R1-R7 APROBADAS por la autora 2026-09-22 (annotation/propuestas_reglas_sujeto.md
+# -> docs/GROUND_TRUTH_GUIDE.md). No son parámetros que el pipeline lea todavía (los aplican los anotadores humanos
+# en INCEpTION); se documentan aquí para que quede un solo lugar con el estado de cada decisión de anotación.
+anotacion:
+  relativa_restrictiva: "DENTRO del SUJETO cuando identifica a quién obliga la norma (R3, R4); CONDICION solo para el supuesto de hecho (si/cuando/en caso de/para que… y similares)"
+  atributos_sujeto:                  # no son spans ni clases nuevas: dos columnas más en el esquema de anotación (src/annotation/registro_anotaciones.py) y en los tagsets de INCEpTION
+    sujeto_implicito: "bool — el sujeto gramatical no es un agente que actúa (documento, acto, registro) o la construcción es impersonal sin agente expreso; no se anota SUJETO ni se infiere el agente (R5, R7)"
+    sujeto_tipo: "regulado | autoridad — solo se completa cuando sí hay SUJETO; permite filtrar después las obligaciones del regulado (R6)"
+  r2_constitutiva_vs_obligacion: "CONSTITUTIVA cuando el predicado principal es definitorio (\"es\", \"son\", \"se entiende por\", \"se considera\") y el deóntico está en una relativa o modificador; si el artículo define Y además impone un deber en otra oración, cada oración se clasifica por separado"
+  r7_negacion: "\"No se podrá\" y \"Se prohíbe\" (y sus variantes) = PROHIBICION — corregido también en la heurística de estratificación, src/segment/heuristica_modal.py (no era la etiqueta gold, pero sobremuestreaba mal)"
+
+# Regla de decisión de T2 (fijada por la autora, 2026-09-20; T2 FIJADO 2026-09-22 — ver splits.aprobados arriba)
+regla_T2:
+  minimo_fragmentos_test: 800    # candidatos telecom en el periodo >= T2 tras descartar casi-duplicados
+  escenarios_si_no_alcanza:
+    - {T1: 2024-06-30, T2: 2025-07-01}
+    - {T1: 2023-12-31, T2: 2025-01-01}
+  # El Escenario 3 (T1 2022-12-31 / T2 2024-01-01) estaba aquí como "informativo" (no era una propuesta formal).
+  # PROMOVIDO a T1/T2 real el 2026-09-22 (ver splits arriba): fue el único que cumplió a la vez la regla de
+  # diversidad y la de validación mínima del plan (§3.6). Se deja registrado tal como estaba, para no perder el
+  # rastro de que en su momento se calculó solo como referencia.
+  escenarios_anteriores_informativos:     # solo para informar (ella dijo «T2 se mueve a un escenario anterior»): misma ventana de validación de un año; NO son propuestas
+    - {T1: 2022-12-31, T2: 2024-01-01}    # = el escenario adoptado como T1/T2 real, 2026-09-22
+    - {T1: 2021-12-31, T2: 2023-01-01}
+
+extraccion:
+  min_letras_pagina: 200         # una página está ESCANEADA si tiene menos letras nativas que estas...
+  cobertura_imagen_escaneo: 0.5  # ...y una imagen cubre al menos esta fracción de la página (una nota corta no cuenta)
+  ratio_con_texto: 0.8           # doc con_texto si >= 80 % de sus páginas tienen texto
+  ratio_sin_texto: 0.2           # doc sin_texto si < 20 %; entre ambos = parcial
+  max_frac_ufffd: 0.005          # sobre esto el doc se marca codificacion_sospechosa
+  extensiones_procesadas: [".pdf"]
+
+segmentacion:
+  min_caracteres: 40
+  min_palabras: 6
+  max_tokens_encoder: 512
+  margen_tokens: 32              # se fragmenta a max_tokens_encoder - margen_tokens
+  # Se cuenta con cada tokenizador y se toma el MAYOR: el fragmento debe caber en todos los encoders.
+  # PlanTL-GOB-ES/roberta-base-bne hoy solo publica README (sin tokenizador ni pesos) -> verificar antes de la Fase 4.
+  tokenizers:
+    - {nombre: "dccuchile/bert-base-spanish-wwm-cased", tipo: tokenizer_json}      # BETO
+    - {nombre: "PlanTL-GOB-ES/RoBERTalex", tipo: bpe_bytes}                        # vocab.json + merges.txt
+  chars_por_token_aprox: 3.5     # solo si no se puede cargar el tokenizador (queda registrado en el reporte)
+
+ocr:                             # Tesseract (motor LSTM). Docling solo si un PDF trae tablas o columnas (no fue necesario)
+  tesseract_exe: "tesseract"   # desde el PATH; o la variable de entorno TESSERACT_CMD
+  tessdata_dir: "tools/tessdata"   # spa.traineddata de tesseract-ocr/tessdata_best (sha256 en cada caché de OCR)
+  idioma: spa
+  oem: 1
+  psm: 4                           # una columna de tamaños variables: conserva "Que, <texto>" en su orden (psm 3 lo separaba)
+  dpi: 300
+  umbral_confianza_media_doc: 85   # HIPOTESIS: por debajo, el documento se marca y NO se usa
+  umbral_confianza_palabra_critica: 90   # palabras modales/negaciones con menos confianza se listan para revisión visual
+  frac_paginas_ocr_descarta_documento: 0.5   # con OCR bajo el umbral: si más de esta fracción de las páginas es OCR se descarta el documento; si no, solo esas páginas
+
+# Correcciones manuales sobre lo que el pipeline detectó mal. Cada una se aplica por nombre exacto de archivo y queda escrita en
+# la columna override_nota del inventario y en el reporte. Añadir aquí (no editar el inventario a mano).
+overrides_inventario:
+  - archivo: "NORMATIVA SECUNDARIA.pdf"
+    campos: {excluido_forzado: "duplicado exacto de la copia ya presente en dominio=general (\"CONTRATACION - NORMATIVA_SECUNDARIA_DEL_SISTEMA_NACIONAL_DE_CONTRATACION_PUBLICA.pdf\"); fuera de tema (SERCOP/contratación pública, no telecomunicaciones)"}
+    motivo: "Hallazgo de la autora, 2026-09-22: vivía en la carpeta Contratación Pública dentro de la fuente telecom y su nombre genérico no traía ninguna palabra clave para que asignar_dominio() lo reclasificara a general (a diferencia de su copia con el nombre completo). Contaminaba el 46,5 % del pool de fragmentos candidatos del periodo de validación del Escenario 3."
+  # Las 5 copias de la Constitución no son duplicados EXACTOS (distinto PDF/sha256: distintos escaneos/exportaciones del mismo texto), así
+  # que la deduplicación por hash no las agrupó; sin este forzado, el muestreo aleatorio de gold_ood (por documento) podía dejar una copia en
+  # gold_ood y las otras 4 en aux_train — el mismo texto en el conjunto "fuera de dominio" que se supone debe evaluar y en el auxiliar de
+  # entrenamiento. Hallazgo de la autora, 2026-09-22: se agrupan todas en aux_train (ya era donde estaban 4 de las 5).
+  - archivo: "constitucion_21_de_diciembre_2015.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Constitución de la República del Ecuador (2008): agrupada con las demás copias en aux_train, nunca repartida con gold_ood."
+  - archivo: "Constitucion de la República.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Constitución de la República del Ecuador (2008): agrupada con las demás copias en aux_train, nunca repartida con gold_ood."
+  - archivo: "Z-ONE-PUBLICO-CONSTITUCION_DE_LA_REPUBLICA_DEL_ECUADOR.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Constitución de la República del Ecuador (2008): agrupada con las demás copias en aux_train, nunca repartida con gold_ood."
+  - archivo: "CONSTITUCION DE LA REPUBLICA DEL ECUADOR.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Constitución de la República del Ecuador (2008): antes de este forzado, esta era la única de las 5 copias que había caído en gold_ood por el muestreo aleatorio; se mueve a aux_train para no repartir el mismo texto entre el auxiliar de entrenamiento y el gold fuera de dominio."
+  - archivo: "CONSTITUCION 2008.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Constitución de la República del Ecuador (2008): agrupada con las demás copias en aux_train, nunca repartida con gold_ood."
+  # Mismo tratamiento que la Constitución (decisión de la autora, 2026-09-22): las 2 copias de la Ley de Arbitraje y Mediación
+  # estaban AMBAS en gold_ood (no repartidas entre particiones, pero sí duplicadas dentro de la misma) — se agrupan en aux_train
+  # para que gold_ood no incluya el mismo texto dos veces.
+  - archivo: "Ley de Arbitraje y Mediación.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Ley de Arbitraje y Mediación: junto con su otra copia, agrupada en aux_train (antes las dos estaban en gold_ood)."
+  - archivo: "MEDIACION - LEY_DE_ARBITRAJE_Y_MEDIACION.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Ley de Arbitraje y Mediación: junto con su otra copia, agrupada en aux_train (antes las dos estaban en gold_ood)."
+  - archivo: "resoluciOn_arcotel-2025-0096_modelos_de_acreditaciOn_y_renovaciOn_10junio2025.pdf"
+    campos: {alcance_acto: individual}
+    motivo: "Aprueba plantillas de acreditación/renovación (con campos en blanco): el último RESUELVE pertenece a la plantilla, no a la resolución; el modelo es de un acto individual."
+  - archivo: "RES-03-02SO-ARCOTEL-2026-13022026.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Actualización del Plan Nacional de Frecuencias: documento tabular, baja densidad deóntica y alto riesgo de error de OCR en cifras. Decisión de la autora 2026-09-20: fuera del pool del gold, a aux_train."
+  - archivo: "anexo_1_res_03-02so-arcotel-2026_-1.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Anexo 1 del Plan Nacional de Frecuencias (cuadros de atribución). Ver la resolución 03-02SO."
+  - archivo: "Ley_Competitividad_Energética_11012024.pdf"
+    campos: {jerarquia: ley_organica, forma_acto: ley}
+    motivo: "Ley Orgánica de Competitividad Energética (RO Suplemento 475, 11-ene-2024): el pipeline la tipó como «resolución» por su encabezado de la Dirección Nacional Jurídica."
+  # Mismo tratamiento que la Constitución y la Ley de Arbitraje (decisión de la autora, 2026-09-22): el chequeo de casi-duplicados entre
+  # particiones (src/analysis/duplicados_entre_particiones.py) encontró esta copia en gold_ood con Jaccard 0.88 contra su copia en aux_train
+  # — mismo texto repartido entre el conjunto "fuera de dominio" y el auxiliar de entrenamiento. Se agrupan ambas en aux_train.
+  - archivo: "CONTRALORIA - LEY ORGANICA DE LA CONTRALORIA GENERAL DEL ESTADO.pdf"
+    campos: {destino_forzado: aux_train}
+    motivo: "Copia de la Ley Orgánica de la Contraloría General del Estado: agrupada con su otra copia (\"LEY ORGANICA DE LA CGE.pdf\") en aux_train para que gold_ood no incluya el mismo texto dos veces (par detectado por duplicados_entre_particiones.py, Jaccard 0.88)."
+  # dominio_forzado (no dominio: directo) porque aplicar_overrides() corre ANTES que asignar_dominio() en preparar_docs() — un `dominio:`
+  # directo se recalcularía y perdería el forzado. El nombre del archivo no trae ninguna palabra clave de _NOMBRE_GENERAL (no dice "SERCOP"
+  # ni "CONTRATACION"), así que asignar_dominio() no tiene evidencia propia para reclasificarlo aunque el contenido sí la tenga.
+  - archivo: "Codificacion Resolucion 72 -enero 2019.pdf"
+    campos: {dominio_forzado: general}
+    motivo: "Codifica Resoluciones del Servicio Nacional de Contratación Pública (RESOLUCION No. RE-SERCOP-2016-0000072, SERCOP): contratación pública, no telecomunicaciones. El nombre del archivo no trae ninguna palabra clave reconocible por asignar_dominio(); se confirmó por el contenido del documento."
+  # jerarquia (no un campo recalculado aguas abajo, a diferencia de dominio): las 3 quedaron con jerarquia='ordenanza' heredada de su
+  # tipo_documento='sentencia' mal mapeado; ya tenían pool_gold=False y excluido_motivo="sentencia (no es acto normativo)" antes de este
+  # forzado — no cambia si entran o no al corpus, solo corrige el campo cosmético. Categorías propias en vez de "indeterminada" (decisión
+  # de la autora, 2026-09-22): "sentencia" para los actos jurisdiccionales de la Corte Constitucional, "acto_administrativo" para el
+  # análisis de un acto administrativo municipal (ninguna es de la Corte Constitucional).
+  - archivo: "Resumen Sentencia 50-19-IN 24  - Puntonet y GAD Municipal Guayaquil.pdf"
+    campos: {jerarquia: sentencia}
+    motivo: "Resumen de sentencia de la Corte Constitucional (caso Puntonet vs. GAD Municipal de Guayaquil): es un acto jurisdiccional, no un acto normativo tipo «ordenanza»."
+  - archivo: "Sentencia Corte Constitucional 50-19-IN 24 - Puntonet y GADM Guayaquil.pdf"
+    campos: {jerarquia: sentencia}
+    motivo: "Sentencia de la Corte Constitucional (caso Puntonet vs. GAD Municipal de Guayaquil): es un acto jurisdiccional, no un acto normativo tipo «ordenanza»."
+  - archivo: "RESOLUCIÓN FINAL _MDMQ_.pdf"
+    campos: {jerarquia: acto_administrativo}
+    motivo: "Análisis de un despacho jurídico sobre la sentencia del Tribunal Distrital de lo Contencioso Administrativo de Quito (caso TEVECABLE vs. Municipio de Quito, declaratoria de incompetencia municipal en telecomunicaciones): es el análisis de un acto administrativo municipal anulado, no un acto normativo tipo «ordenanza» ni una sentencia de la Corte Constitucional."
+  - archivo: "0038-16-IN-sen Sentencia corte.pdf"
+    campos: {jerarquia: sentencia}
+    motivo: "Sentencia N.° 007-17-SIN-CC de la Corte Constitucional (caso 0038-16-IN, SETEL vs. artículos de la Ordenanza 022 de Quito, LMU-40): es un acto jurisdiccional, no un acto normativo tipo «ordenanza». Ya tenía pool_gold=False y excluido_motivo=\"sentencia (no es acto normativo)\"; este forzado solo corrige el campo cosmético."
+  # Ordenanzas municipales (decisión de la autora, 2026-09-22 — criterio: disposiciones aplicables explícitamente a redes, postes,
+  # ductos, antenas o infraestructura de telecomunicaciones): ORDM-149 (Art. 194.1, objeto entero sobre estaciones radioeléctricas
+  # y antenas), la reforma de Portoviejo (objeto explícito de infraestructura de telecomunicaciones, título sobre postes y tendido
+  # de redes) y DIR-2621 (tasa por ductos subterráneos para redes de telecom, cita COOTAD 466.1) SÍ tienen evidencia y se
+  # confirman en dominio=telecom — ya estaban ahí por su carpeta de origen, no necesitan override. ORDM-0282 (aceras, fachadas y
+  # cerramientos) NO tiene evidencia: sus únicas menciones de "poste" son sobre publicidad electoral, no sobre infraestructura de
+  # telecomunicaciones.
+  - archivo: "ORDM-0282 ACERAS, FACHADAS Y CERRAMIENTOS-MANTENIMIENTO.pdf"
+    campos: {dominio_forzado: general}
+    motivo: "Ordenanza de mantenimiento de aceras, fachadas y cerramientos: sin ninguna disposición sobre infraestructura de telecomunicaciones (las únicas menciones de «poste» son sobre publicidad electoral en postes)."
+  # excluido_forzado (no un cambio del criterio de la ventana LOT en sí): el criterio "régimen anterior a la LOT" es para normativa
+  # SECTORIAL de telecomunicaciones que la LOT derogó (CONATEL/SENATEL/SUPERTEL) — no para ordenanzas municipales, que no forman
+  # parte de ese régimen y se derogan/sustituyen por su propio trámite municipal, no por la LOT. Esta ordenanza específica (LMU-40 de
+  # Quito, 2011) fue sustituida por la Ordenanza Municipal 0022 (ver docs/decisiones/alcance_ventana_lot.md); el motivo de exclusión
+  # correcto es ese, no la ventana temporal.
+  - archivo: "ORDENANZA 022.pdf"
+    campos: {excluido_forzado: "versión sustituida por ORDM-0022"}
+    motivo: "Ordenanza Metropolitana LMU-40 de Quito (2011, régimen de licencias para redes en espacio público): el criterio de la ventana LOT no aplica a ordenanzas municipales (ver docs/decisiones/alcance_ventana_lot.md); se excluye por estar sustituida por una versión posterior (ORDM-0022), no por la fecha."
+
+dedup:
+  shingle_palabras: 3
+  umbral_jaccard: 0.85           # HIPOTESIS, parametrizable
+  num_perm: 128
+  bandas: 16                     # 16 bandas x 8 filas -> P(detectar J=0.85) ~ 0.99
+  max_bucket: 300

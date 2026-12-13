@@ -1,0 +1,7 @@
+# Textos de los bloques opcionales de la plantilla de usuario (versionados con huella: cambiar una palabra cambia la versión).
+bloque_ejemplos:
+  encabezado: "Ejemplos resueltos (fragmentos reales de otros documentos; la lectura que se muestra es la fija de la guía de anotación):\n\n"
+  ejemplo: "<ejemplo>\n<fragmento>\n{texto}\n</fragmento>\n<respuesta>\n{respuesta}\n</respuesta>\n</ejemplo>\n\n"
+bloque_contexto:
+  encabezado: "Fragmentos de OTRAS normas del corpus público, recuperados por similitud con el fragmento (solo como contexto; no son el fragmento a clasificar y pueden no coincidir con él):\n\n"
+  item: "<contexto>\n{texto}\n</contexto>\n\n"

@@ -1,0 +1,10 @@
+# Dependencias de DESARROLLO y PRUEBAS. No son de producción: las de producción están en requirements.txt (y requirements_gpu.txt).
+# Instalar, además de requirements.txt, con:  pip install -r requirements-dev.txt
+# Entorno de referencia: conda data_science, Python 3.11.14.
+
+# Contraste independiente del alfa de Krippendorff con distancia MASI (tests/test_acuerdo_gold_contrastes.py).
+# Autorizado por la investigadora el 2026-11-16 solo como dependencia de desarrollo y pruebas.
+nltk==3.10.4
+
+# Contraste independiente del kappa de Fleiss (mismo archivo de pruebas); ya estaba instalado en el entorno, antes sin fijar en ningún requirements.
+statsmodels==0.15.0

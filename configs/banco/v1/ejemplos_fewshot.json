@@ -1,0 +1,171 @@
+[
+ {
+  "frag_id": "tel-5c145ce86d:00221",
+  "doc_id": "tel-5c145ce86d",
+  "split": "train",
+  "texto": "Los prestadores de servicios del régimen general de telecomunicaciones deberán mantener actualizadas las ofertas de compartición de infraestructura física y publicarlas en el sitio web del prestador.",
+  "fuente": "guía §3.4",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "mandato",
+     "destinatario": "operador"
+    }
+   ],
+   "evidencia": "deberán mantener actualizadas las ofertas de compartición de infraestructura física y publicarlas en el sitio web del prestador"
+  }
+ },
+ {
+  "frag_id": "tel-89932ff96d:00743",
+  "doc_id": "tel-89932ff96d",
+  "split": "train",
+  "texto": "La cesión o transferencia de acciones en un poseedor de título habilitante, en cualquier caso, no podrá realizarse si los cesionarios o adquirentes se encontrasen incursos en cualquier supuesto de inhabilitación, prohibición, falta de legitimación o incapacidad para contratar con el Estado ecuatoriano.",
+  "fuente": "guía §3.4 (el sujeto es una cosa)",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "prohibicion",
+     "destinatario": null
+    }
+   ],
+   "evidencia": "no podrá realizarse si los cesionarios o adquirentes se encontrasen incursos en cualquier supuesto de inhabilitación"
+  }
+ },
+ {
+  "frag_id": "tel-3cc434a209:00198",
+  "doc_id": "tel-3cc434a209",
+  "split": "train",
+  "texto": "Los abonados, clientes y usuarios de servicios de telecomunicaciones tendrán derecho:",
+  "fuente": "guía §3.4 (encabezado de una lista)",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "habilitacion",
+     "destinatario": "usuario_final"
+    }
+   ],
+   "evidencia": "tendrán derecho"
+  }
+ },
+ {
+  "frag_id": "tel-89932ff96d:00133",
+  "doc_id": "tel-89932ff96d",
+  "split": "train",
+  "texto": "La Dirección Ejecutiva de la ARCOTEL podrá incluir en dicho anexo, condiciones específicas para el uso de una determinada banda de frecuencias, o en relación con una asignación específica de frecuencias.",
+  "fuente": "guía §3.4",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "habilitacion",
+     "destinatario": "regulador"
+    }
+   ],
+   "evidencia": "podrá incluir en dicho anexo, condiciones específicas para el uso de una determinada banda de frecuencias"
+  }
+ },
+ {
+  "frag_id": "tel-5c145ce86d:00120",
+  "doc_id": "tel-5c145ce86d",
+  "split": "train",
+  "texto": "La ARCOTEL, en aplicación del reglamento de mercados que se emita para la aplicación de los artículos 31, 32 y 33 de la Ley Orgánica de Telecomunicaciones, podrá imponer obligaciones particulares a los prestadores declarados con poder de mercado o preponderantes.",
+  "fuente": "guía §4.2 (potestad del regulador)",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "habilitacion",
+     "destinatario": "regulador"
+    }
+   ],
+   "evidencia": "podrá imponer obligaciones particulares a los prestadores declarados con poder de mercado o preponderantes"
+  }
+ },
+ {
+  "frag_id": "tel-89932ff96d:00319",
+  "doc_id": "tel-89932ff96d",
+  "split": "train",
+  "texto": "El pago de los derechos por el otorgamiento y tarifas por uso de frecuencias, se sujetará a lo dispuesto en el Reglamento de derechos y tarifas por uso de frecuencias vigente o la norma que lo sustituya.",
+  "fuente": "guía §4 (remisión pura)",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "mandato",
+     "destinatario": null
+    }
+   ],
+   "evidencia": "se sujetará a lo dispuesto en el Reglamento de derechos y tarifas por uso de frecuencias vigente"
+  }
+ },
+ {
+  "frag_id": "tel-bdd2730080:07442",
+  "doc_id": "tel-bdd2730080",
+  "split": "train",
+  "texto": "Esta utilización ha de ser conforme a la Resolución 416 (CMR-07) y no se deberá causar interferencia perjudicial a los servicios fijos.",
+  "fuente": "guía §4 (dos conductas, dos pares)",
+  "respuesta": {
+   "es_obligacion": "si",
+   "subtipo_no_obligacion": null,
+   "pares": [
+    {
+     "tipo": "mandato",
+     "destinatario": null
+    },
+    {
+     "tipo": "prohibicion",
+     "destinatario": null
+    }
+   ],
+   "evidencia": "no se deberá causar interferencia perjudicial a los servicios fijos"
+  }
+ },
+ {
+  "frag_id": "tel-c36920a923:00130",
+  "doc_id": "tel-c36920a923",
+  "split": "train",
+  "texto": "Insumo e infraestructura tecnológica en desuso.- Se define el término insumo e infraestructura en desuso, a todo elemento activo o pasivo que se encuentre sin uso, inoperativo, desconectado o destruido.",
+  "fuente": "guía §3.4 (definición)",
+  "respuesta": {
+   "es_obligacion": "no",
+   "subtipo_no_obligacion": "constitutiva",
+   "pares": [],
+   "evidencia": "Se define el término insumo e infraestructura en desuso"
+  }
+ },
+ {
+  "frag_id": "tel-01a0388ea9:00173",
+  "doc_id": "tel-01a0388ea9",
+  "split": "train",
+  "texto": "ARTÍCULO 2.- Ámbito.- Esta Norma Técnica aplica a todas las personas naturales y jurídicas de derecho público o privado que brindan el servicio de radiodifusión sonora en frecuencia modulada.",
+  "fuente": "guía §3.4 (ámbito)",
+  "respuesta": {
+   "es_obligacion": "no",
+   "subtipo_no_obligacion": "constitutiva",
+   "pares": [],
+   "evidencia": "Esta Norma Técnica aplica a todas las personas naturales y jurídicas"
+  }
+ },
+ {
+  "frag_id": "tel-89932ff96d:00160",
+  "doc_id": "tel-89932ff96d",
+  "split": "train",
+  "texto": "Capítulo TV Títulos habilitantes de concesión para la prestación de servicios de telecomunicaciones",
+  "fuente": "guía §3.4 (encabezado)",
+  "respuesta": {
+   "es_obligacion": "no",
+   "subtipo_no_obligacion": null,
+   "pares": [],
+   "evidencia": ""
+  }
+ }
+]
