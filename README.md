@@ -101,7 +101,7 @@ Usa las mismas funciones de la evaluación, la misma selección de mejores siste
 | Valores citados en el texto | `paper/generar_valores_resultados.py` |
 | Figuras | `paper/generar_figuras.py` |
 
-El artículo está publicado por la USFQ; su fuente no forma parte de este repositorio.
+El artículo es el trabajo de titulación de maestría presentado en la USFQ (2026); su fuente no forma parte de este repositorio.
 
 **Nota sobre las tablas.** `generar_tablas_finales.py` necesita, entre sus entradas, `analisis_tutor.json` (opción `--bloque-a`) y otros JSON de resultados que **no están en el repositorio**, porque se derivan del conjunto de referencia y de las predicciones guardadas, que no se distribuyen. Por eso las tablas del artículo no se regeneran desde cero con este código; su exactitud se verificó con el recálculo de los 4 109 valores descrito en «Reproducibilidad».
 
